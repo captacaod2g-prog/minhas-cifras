@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><link rel="icon" href="icon-192.png"><title>Minhas Cifras</title>
+<style>
+:root{color-scheme:light dark;--a:#e8590c}
+body{font-family:system-ui,sans-serif;max-width:700px;margin:0 auto;padding:16px}
+input,textarea,button,.btn{font:inherit;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #8886}
+input,textarea{width:100%;margin-bottom:8px}
+textarea{height:220px;font-family:monospace;white-space:pre;font-size:13px}
+button,.btn{cursor:pointer;background:transparent;color:inherit;text-decoration:none;display:inline-block;margin:0 4px 8px 0}
+.p{background:var(--a);color:#fff;border-color:var(--a)}
+pre{font-family:monospace;overflow-x:auto;line-height:1.5}
+pre b{color:var(--a)}
+li{list-style:none;padding:12px 0;border-bottom:1px solid #8884;cursor:pointer}
+ul{padding:0}
+[hidden]{display:none!important}
+#bar{position:sticky;top:0;background:Canvas;padding-top:8px}
+</style></head><body>
+<section id="home">
+<h2>Minhas Cifras</h2>
+<input id="q" placeholder="Música e artista">
+<button class="p" id="s1">Buscar no Cifra Club</button><button id="s2">Buscar no Google</button>
+<h3>Salvas</h3>
+<input id="f" placeholder="Filtrar minhas cifras">
+<button class="p" id="paste">Colar cifra copiada</button><button id="new">+ Adicionar cifra</button>
+<ul id="list"></ul>
+<button id="exp">Fazer backup</button><button id="imp">Restaurar backup</button><input type="file" id="file" accept=".json" hidden>
+</section>
+<section id="edit" hidden>
+<input id="t" placeholder="Título - Artista">
+<textarea id="c" placeholder="Cole a cifra aqui"></textarea>
+<button class="p" id="save">Salvar</button><button id="cancel">Cancelar</button>
+</section>
+<section id="view" hidden>
+<div id="bar"><button id="back">Voltar</button><button id="dn">Tom −</button><button id="up">Tom +</button><button id="sm">A−</button><button id="bg">A+</button><button id="roll">Rolar</button><button id="ed">Editar</button><button id="del">Excluir</button></div>
+<h3 id="title"></h3><pre id="out"></pre>
+</section>
+<script>
+const $=id=>document.getElementById(id);
+let songs=[],cur=null,shift=0,size=14,timer=null;
+try{songs=JSON.parse(localStorage.getItem('cifras'))||[]}catch(e){}
+const persist=()=>{try{localStorage.setItem('cifras',JSON.stringify(songs))}catch(e){alert('Não foi possível salvar neste navegador')}};
+const show=v=>{['home','edit','view'].forEach(i=>$(i).hidden=i!==v);stop();scrollTo(0,0)};
+function list(){$('list').replaceChildren(...songs.filter(s=>s.t.toLowerCase().includes($('f').value.toLowerCase())).sort((a,b)=>a.t.localeCompare(b.t)).map(s=>{const l=document.createElement('li');l.textContent=s.t;l.onclick=()=>{cur=s;shift=0;render();show('view')};return l}))}
+const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],flat={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#'};
+const chord=/^\(?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|M|º|°|\+|-|\d|\(|\)|\/(?=\d))*(?:\/[A-G][#b]?)?\)?$/;
+const tr=w=>w.replace(/[A-G][#b]?/g,n=>N[(N.indexOf(flat[n]||n)+shift+120)%12]||n);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function render(){$('title').textContent=cur.t;$('out').style.fontSize=size+'px';
+$('out').innerHTML=cur.c.split('\n').map(line=>{
+const words=line.replace(/\[.*?\]|^\s*(Intro|Solo|Refrão):/gi,'').trim().split(/\s+/).filter(w=>w&&!/^[|\-x\d()]+$/.test(w));
+const isC=words.length&&words.every(w=>chord.test(w));
+return isC?esc(line).split(/(\s+)/).map(w=>chord.test(w)?'<b>'+tr(w)+'</b>':w).join(''):esc(line)}).join('\n')}
+function stop(){clearInterval(timer);timer=null;$('roll').textContent='Rolar'}
+const search=base=>{const q=$('q').value.trim();if(q)window.open(base+encodeURIComponent(q),'_blank','noopener')};
+$('s1').onclick=()=>search('https://www.cifraclub.com.br/?q=');
+$('s2').onclick=()=>search('https://www.google.com/search?q=cifra+');
+$('f').oninput=list;
+$('new').onclick=()=>{cur=null;$('t').value=$('q').value;$('c').value='';show('edit')};
+$('paste').onclick=async()=>{$('new').onclick();try{$('c').value=await navigator.clipboard.readText()}catch(e){$('c').placeholder='Não consegui colar sozinho: toque e segure aqui e escolha Colar';$('c').focus()}};
+$('ed').onclick=()=>{$('t').value=cur.t;$('c').value=cur.c;show('edit')};
+$('save').onclick=()=>{const t=$('t').value.trim(),c=$('c').value;if(!t||!c.trim()){$('t').placeholder='Preencha o título e a cifra';return $('t').focus()}if(cur){cur.t=t;cur.c=c}else songs.push(cur={t,c});persist();list();shift=0;render();show('view')};
+$('cancel').onclick=()=>{if(cur){render();show('view')}else show('home')};
+$('back').onclick=()=>{list();show('home')};
+$('del').onclick=()=>{if($('del').textContent==='Excluir'){$('del').textContent='Confirmar?';setTimeout(()=>$('del').textContent='Excluir',3000);return}$('del').textContent='Excluir';songs=songs.filter(s=>s!==cur);persist();list();show('home')};
+$('up').onclick=()=>{shift++;render()};$('dn').onclick=()=>{shift--;render()};
+$('bg').onclick=()=>{size=Math.min(28,size+2);render()};$('sm').onclick=()=>{size=Math.max(10,size-2);render()};
+$('roll').onclick=()=>{if(timer)return stop();$('roll').textContent='Parar';timer=setInterval(()=>scrollBy(0,1),80)};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(songs)],{type:'application/json'}));a.download='cifras-backup.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async()=>{try{const d=JSON.parse(await $('file').files[0].text());for(const x of d)if(typeof x.t==='string'&&typeof x.c==='string'&&!songs.some(s=>s.t===x.t&&s.c===x.c))songs.push({t:x.t,c:x.c});persist();list()}catch(e){alert('Arquivo de backup inválido')}$('file').value=''};
+list();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
