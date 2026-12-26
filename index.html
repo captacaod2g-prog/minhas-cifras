@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#e8590c"><link rel="icon" href="icon-192.png"><title>Minhas Cifras</title>
 <style>
-:root{color-scheme:light dark;--a:#e8590c}
-body{font-family:system-ui,sans-serif;max-width:700px;margin:0 auto;padding:16px}
+:root{color-scheme:dark;--a:#e8590c}
+body{background:#121212;color:#fff;font-family:system-ui,sans-serif;max-width:700px;margin:0 auto;padding:16px}
 input,textarea,button,.btn{font:inherit;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #8886}
 input,textarea{width:100%;margin-bottom:8px}
 textarea{height:220px;font-family:monospace;white-space:pre;font-size:13px}
@@ -13,7 +13,7 @@ pre b{color:var(--a)}
 li{list-style:none;padding:12px 0;border-bottom:1px solid #8884;cursor:pointer}
 ul{padding:0}
 [hidden]{display:none!important}
-#bar{position:sticky;top:0;background:Canvas;padding-top:8px}
+#bar{position:sticky;top:0;background:#121212;padding-top:8px}
 </style></head><body>
 <section id="home">
 <h2>Minhas Cifras</h2>
@@ -42,12 +42,12 @@ const persist=()=>{try{localStorage.setItem('cifras',JSON.stringify(songs))}catc
 const show=v=>{['home','edit','view'].forEach(i=>$(i).hidden=i!==v);stop();scrollTo(0,0)};
 function list(){$('list').replaceChildren(...songs.filter(s=>s.t.toLowerCase().includes($('f').value.toLowerCase())).sort((a,b)=>a.t.localeCompare(b.t)).map(s=>{const l=document.createElement('li');l.textContent=s.t;l.onclick=()=>{cur=s;shift=0;render();show('view')};return l}))}
 const N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],flat={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#'};
-const chord=/^\(?[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|M|º|°|\+|-|\d|\(|\)|\/(?=\d))*(?:\/[A-G][#b]?)?\)?$/;
+const chord=/^\(?[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|º|°|\+|-|#|b|\d|\(|\)|,|\/(?=[\d#b+\-(]))*(?:\/[A-G][#b]?)?\)*$/;
 const tr=w=>w.replace(/[A-G][#b]?/g,n=>N[(N.indexOf(flat[n]||n)+shift+120)%12]||n);
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function render(){$('title').textContent=cur.t;$('out').style.fontSize=size+'px';
 $('out').innerHTML=cur.c.split('\n').map(line=>{
-const words=line.replace(/\[.*?\]|^\s*(Intro|Solo|Refrão):/gi,'').trim().split(/\s+/).filter(w=>w&&!/^[|\-x\d()]+$/.test(w));
+const words=line.replace(/\[.*?\]|^\s*[A-Za-zÀ-ú ]{3,20}:/g,'').trim().split(/\s+/).filter(w=>w&&!/^(?:[|\-.:\/%*()]+|\(?\d+x\)?|\(?x\d+\)?)$/i.test(w));
 const isC=words.length&&words.every(w=>chord.test(w));
 return isC?esc(line).split(/(\s+)/).map(w=>chord.test(w)?'<b>'+tr(w)+'</b>':w).join(''):esc(line)}).join('\n')}
 function stop(){clearInterval(timer);timer=null;$('roll').textContent='Rolar'}
